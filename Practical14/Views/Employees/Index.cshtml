@@ -1,0 +1,90 @@
+@model Practical14.Models.EmployeeListViewModel
+
+@{
+    ViewBag.Title = "Employees";
+}
+
+<h2>Employees</h2>
+
+<p>
+    @Html.ActionLink("Create New", "Create", null, new { @class = "btn btn-primary" })
+</p>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        @using (Html.BeginForm("Index", "Employees", FormMethod.Get, new { id = "employeeSearchForm" }))
+        {
+            <div class="input-group">
+                <input type="text" id="searchTerm" name="searchTerm" class="form-control" placeholder="Search by name..." value="@Model.SearchTerm" autocomplete="off" />
+            </div>
+        }
+    </div>
+</div>
+
+<table class="table table-striped table-bordered">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>DOB</th>
+            <th>Age</th>
+            <th style="width: 180px;">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model.Employees != null && Model.Employees.Any())
+        {
+            foreach (var item in Model.Employees)
+            {           
+                <tr>
+                    <td>@item.Name</td>
+                    <td>@item.DOB.ToShortDateString()</td>
+                    <td>@item.Age</td>
+                    <td>
+                        @Html.ActionLink("Edit", "Edit", new { id = item.Id }, new { @class = "btn btn-sm btn-warning" })
+                        @Html.ActionLink("Delete", "Delete", new { id = item.Id }, new { @class = "btn btn-sm btn-danger" })
+                    </td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr>
+                <td colspan="4" class="text-center">No employees found.</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Employee pagination">
+        <ul class="pagination">
+            @for (var i = 1; i <= Model.TotalPages; i++)
+            {
+                var activeClass = i == Model.CurrentPage ? "active" : "";
+                <li class="page-item @activeClass">
+                    @Html.ActionLink(i.ToString(), "Index", new { searchTerm = Model.SearchTerm, page = i }, new { @class = "page-link" })
+                </li>
+            }
+        </ul>
+    </nav>
+}
+
+@section scripts {
+    <script>
+        (function () {
+            var form = document.getElementById('employeeSearchForm');
+            var input = document.getElementById('searchTerm');
+            var timer = null;
+
+            if (!form || !input) return;
+
+            input.addEventListener('input', function () {
+                clearTimeout(timer);
+                timer = setTimeout(function () {
+                    form.submit();
+                }, 300);
+            });
+        })();
+    </script>
+}
