@@ -7,20 +7,37 @@ using Practical14.Models;
 
 namespace Practical14.Controllers
 {
+    // Making a fat controller to make it simpler. Though I would have used a service layer in real world application
+    // to separate business logic from controller and make it more maintainable and testable. The controller is scaffolded
+    // using Entity Framework and then modified to add pagination and search functionality.
     public class EmployeesController : Controller
     {
+        // As no in built dependency injection is set up, I will directly instantiate the DbContext here making a tightly coupled code.
         private readonly Practical14DbEntities db = new Practical14DbEntities();
         private const int PageSize = 10;
 
         public ActionResult Index(string searchTerm = "", int page = 1)
         {
-            var model = BuildListModel(searchTerm, page);
+            var query = db.Employees.Where(e => e.Name.Contains(searchTerm));
 
-            if (Request.IsAjaxRequest())
+            var totalRecords = query.Count();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalRecords / (double)PageSize));
+            page = Math.Max(1, Math.Min(page, totalPages));
+
+            var employees = query
+                .OrderBy(e => e.Id)
+                .Skip((page - 1) * PageSize)
+                .Take(PageSize)
+                .ToList();
+
+            var model = new EmployeeListViewModel
             {
-                return PartialView("_EmployeeTable", model);
-            }
-
+                Employees = employees,
+                SearchTerm = searchTerm,
+                CurrentPage = page,
+                TotalPages = totalPages,
+                TotalRecords = totalRecords
+            };
             return View(model);
         }
 
@@ -103,43 +120,5 @@ namespace Practical14.Controllers
             return RedirectToAction("Index");
         }
 
-        private EmployeeListViewModel BuildListModel(string searchTerm, int page)
-        {
-            var query = db.Employees.AsQueryable();
-
-            if (!string.IsNullOrWhiteSpace(searchTerm))
-            {
-                query = query.Where(e => e.Name.Contains(searchTerm));
-            }
-
-            var totalRecords = query.Count();
-            var totalPages = Math.Max(1, (int)Math.Ceiling(totalRecords / (double)PageSize));
-            page = Math.Max(1, Math.Min(page, totalPages));
-
-            var employees = query
-                .OrderBy(e => e.Id)
-                .Skip((page - 1) * PageSize)
-                .Take(PageSize)
-                .ToList();
-
-            return new EmployeeListViewModel
-            {
-                Employees = employees,
-                SearchTerm = searchTerm,
-                CurrentPage = page,
-                TotalPages = totalPages,
-                TotalRecords = totalRecords
-            };
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing)
-            {
-                db.Dispose();
-            }
-
-            base.Dispose(disposing);
-        }
     }
 }
